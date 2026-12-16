@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Build & Deploy to Cloudflare Workers
 
 on:
   push:
@@ -7,20 +7,14 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: 'pages'
+  group: cf-badge-forge
   cancel-in-progress: true
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -36,17 +30,11 @@ jobs:
       - name: Build Astro site
         run: bun run build
         env:
-          SITE_URL: ${{ github.repository_owner == 'kannansuresh' && 'https://aneejian.com' || format('https://{0}.github.io', github.repository_owner) }}
-          BASE_PATH: /${{ github.event.repository.name }}/
+          SITE_URL: https://badge-forge.aneejian.com
+          BASE_PATH: /
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './dist'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Deploy to Cloudflare Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: da748f06fa2d54816da3ad2a8293ed6d
+        run: bunx --bun wrangler deploy
